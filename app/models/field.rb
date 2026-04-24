@@ -3,6 +3,14 @@
 class Field < ApplicationRecord
   scope :active, -> { where.not(current_stage: :harvested) }
   scope :completed, -> { where(current_stage: :harvested) }
+  scope :by_crop_type, ->(crop) { where(crop_type: crop) }
+  scope :by_stage, ->(stage) { where(current_stage: stage) }
+  scope :by_status, ->(status) {
+    all.select { |f| f.computed_status == status }
+  }
+  scope :at_risk, -> {
+    active.select { |f| f.computed_status == "at_risk" }
+  }
 
   enum :current_stage, {
     planted: 0,
@@ -16,10 +24,11 @@ class Field < ApplicationRecord
   has_many :agents, through: :field_assignments, source: :user
   has_many :field_updates, dependent: :destroy
 
-  validates :name, presence: true
+  validates :name, presence: true, uniqueness: { scope: :admin_id, message: "Already exists for this admin" }
   validates :crop_type, presence: true
   validates :planting_date, presence: true
   validates :current_stage, presence: true
+  validate :planting_date_cannot_be_future
 
   # Computed status (not stored in DB)
   def computed_status
@@ -38,6 +47,12 @@ class Field < ApplicationRecord
   end
 
   private
+
+    def planting_date_cannot_be_future
+      if planting_date.present? && planting_date > Date.current
+        errors.add(:planting_date, "cannot be in the future")
+      end
+    end
 
     def at_risk?
       return false if stage_harvested?
