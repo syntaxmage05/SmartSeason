@@ -1,13 +1,25 @@
 # frozen_string_literal: true
 
 Rails.application.routes.draw do
-  devise_for :users
-  # Define your application routes per the DSL in https://guides.rubyonrails.org/routing.html
+  namespace :api do
+    # Auth
+    post "auth/login", to: "auth#login"
+    delete "auth/logout", to: "auth#logout"
+    get "auth/me", to: "auth#me"
 
-  # Reveal health status on /up that returns 200 if the app boots with no exceptions, otherwise 500.
-  # Can be used by load balancers and uptime monitors to verify that the app is live.
-  get "up" => "rails/health#show", as: :rails_health_check
+    # Dashboard
+    get "dashboard", to: "dashboard#summary"
 
-  # Defines the root path route ("/")
-  # root "posts#index"
+    # Fields
+    resources :fields do
+      member do
+        post :assign_agent
+        get :updates
+        post :add_update
+      end
+    end
+
+    # Agents list (for admin)
+    get "agents", to: "users#agents"
+  end
 end
