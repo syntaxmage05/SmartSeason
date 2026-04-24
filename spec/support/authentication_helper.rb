@@ -1,7 +1,9 @@
+# frozen_string_literal: true
+
 module AuthenticationHelper
   def login_as(user)
     token = generate_jwt_token(user)
-    request.headers['Authorization'] = "Bearer #{token}"
+    request.headers["Authorization"] = "Bearer #{token}"
     allow(controller).to receive(:current_user).and_return(user)
   end
 

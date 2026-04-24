@@ -1,3 +1,5 @@
+# frozen_string_literal: true
+
 source "https://rubygems.org"
 
 # Bundle edge Rails instead: gem "rails", github: "rails/rails", branch: "main"
@@ -16,9 +18,9 @@ gem "puma", ">= 5.0"
 gem "tzinfo-data", platforms: %i[ windows jruby ]
 
 # Use the database-backed adapters for Rails.cache, Active Job, and Action Cable
+gem "solid_cable"
 gem "solid_cache"
 gem "solid_queue"
-gem "solid_cable"
 
 # Reduces boot times through caching; required in config/boot.rb
 gem "bootsnap", require: false
@@ -30,8 +32,8 @@ gem "kamal", require: false
 gem "thruster", require: false
 
 # Use Rack CORS for handling Cross-Origin Resource Sharing (CORS), making cross-origin Ajax possible
-gem "rack-cors"
 gem "active_model_serializers"
+gem "rack-cors"
 
 # Authentication and Authorization
 gem "devise"
@@ -48,11 +50,11 @@ group :development, :test do
   gem "brakeman", require: false
 
   # Omakase Ruby styling [https://github.com/rails/rubocop-rails-omakase/]
-  gem "rubocop-rails-omakase", require: false
-  gem "rspec-rails"
+  gem "database_cleaner-active_record", "~> 2.1"
   gem "factory_bot_rails"
   gem "faker"
+  gem "rspec-rails"
+  gem "rubocop-rails-omakase", require: false
   gem "shoulda-matchers"
-  gem 'database_cleaner-active_record', '~> 2.1'
-  gem 'simplecov', require: false 
+  gem "simplecov", require: false
 end

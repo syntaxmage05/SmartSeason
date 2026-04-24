@@ -1,3 +1,4 @@
+# frozen_string_literal: true
 
 module RequestHelper
   def json_body
@@ -9,7 +10,7 @@ module RequestHelper
       { sub: user.id, jti: user.jti, exp: 24.hours.from_now.to_i },
       Rails.application.credentials.secret_key_base
     )
-    { 'Authorization' => "Bearer #{token}" }
+    { "Authorization" => "Bearer #{token}" }
   end
 end
 
