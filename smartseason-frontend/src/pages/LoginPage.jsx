@@ -29,36 +29,59 @@ export default function LoginPage() {
 
   return (
     <div className="min-h-screen flex">
-      {/* Left side - Branding */}
-      <div className="hidden lg:flex lg:w-1/2 bg-indigo-600 items-center justify-center p-12">
-        <div className="max-w-md text-white">
-          <div className="text-6xl mb-6">🌾</div>
-          <h1 className="text-4xl font-bold mb-4">SmartSeason</h1>
-          <p className="text-lg text-indigo-100 leading-relaxed">
-            Monitor your fields, track crop progress, and make data-driven
-            decisions for a better harvest season.
-          </p>
+      {/* Left */}
+      <div className="hidden lg:flex lg:w-1/2 relative overflow-hidden bg-gradient-to-br from-brand-700 via-brand-600 to-earth-700">
+        <div className="absolute inset-0 bg-[url('data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iNDAiIGhlaWdodD0iNDAiIHZpZXdCb3g9IjAgMCA0MCA0MCIgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIj48ZyBmaWxsPSJub25lIiBmaWxsLXJ1bGU9ImV2ZW5vZGQiPjxnIGZpbGw9InJnYmEoMjU1LDI1NSwyNTUsMC4wMykiPjxwYXRoIGQ9Ik0wIDQwTDQwIDBIMjBMMCAyMHoiLz48cGF0aCBkPSJNMjAgNDBMNDAgMjBWMzBMMzAgNDB6Ii8+PC9nPjwvZz48L3N2Zz4=')] opacity-50" />
+        <div className="relative flex items-center justify-center p-12 w-full">
+          <div className="max-w-md text-white">
+            <div className="flex items-center gap-3 mb-8">
+              <div className="h-12 w-12 rounded-xl bg-white/20 backdrop-blur flex items-center justify-center text-2xl">
+                🌾
+              </div>
+              <div>
+                <h1 className="text-3xl font-bold">SmartSeason</h1>
+                <p className="text-brand-100 text-sm">
+                  Field Monitoring System
+                </p>
+              </div>
+            </div>
+            <blockquote className="text-lg text-brand-50 leading-relaxed italic">
+              "Monitor your fields, track crop progress, and make data-driven
+              decisions for a better harvest season."
+            </blockquote>
+            <div className="mt-8 flex gap-2">
+              <div className="h-1 w-8 rounded-full bg-white/40" />
+              <div className="h-1 w-4 rounded-full bg-white/20" />
+              <div className="h-1 w-4 rounded-full bg-white/20" />
+            </div>
+          </div>
         </div>
       </div>
 
-      {/* Right side - Login form */}
-      <div className="flex-1 flex items-center justify-center p-8">
+      {/* Right */}
+      <div className="flex-1 flex items-center justify-center p-8 bg-surface-secondary">
         <div className="w-full max-w-sm">
           <div className="lg:hidden text-center mb-8">
-            <div className="text-4xl mb-2">🌾</div>
-            <h1 className="text-2xl font-bold text-gray-900">SmartSeason</h1>
+            <div className="h-12 w-12 rounded-xl bg-brand-600 flex items-center justify-center text-2xl mx-auto mb-3">
+              🌾
+            </div>
+            <h1 className="text-2xl font-bold text-text-primary">
+              SmartSeason
+            </h1>
           </div>
 
-          <h2 className="text-2xl font-bold text-gray-900 mb-2">
-            Welcome back
-          </h2>
-          <p className="text-sm text-gray-500 mb-8">
-            Sign in to your account to continue
-          </p>
+          <div className="mb-8">
+            <h2 className="text-2xl font-bold text-text-primary mb-1">
+              Welcome back
+            </h2>
+            <p className="text-text-tertiary">
+              Sign in to your account to continue
+            </p>
+          </div>
 
           <form onSubmit={handleSubmit} className="space-y-5">
             {error && (
-              <div className="bg-red-50 border border-red-200 text-red-700 px-4 py-3 rounded-lg text-sm">
+              <div className="bg-danger-50 border border-danger-100 text-danger-700 px-4 py-3 rounded-xl text-sm font-medium">
                 {error}
               </div>
             )}
@@ -92,19 +115,29 @@ export default function LoginPage() {
             </Button>
           </form>
 
-          <div className="mt-8 p-4 bg-gray-50 rounded-lg">
-            <p className="text-xs font-medium text-gray-500 mb-2">
-              DEMO CREDENTIALS
+          <div className="mt-8 p-5 bg-surface-primary rounded-xl border border-border-primary">
+            <p className="text-xs font-semibold text-text-tertiary uppercase tracking-wider mb-3">
+              Demo Credentials
             </p>
-            <div className="space-y-1.5 text-xs text-gray-600">
-              <p>
-                <span className="font-medium">Admin:</span>{" "}
-                admin@smartseason.com / password123
-              </p>
-              <p>
-                <span className="font-medium">Agent:</span>{" "}
-                agent1@smartseason.com / password123
-              </p>
+            <div className="space-y-2 text-sm">
+              <div className="flex items-center justify-between">
+                <span className="text-text-secondary">Admin</span>
+                <code className="text-xs bg-surface-tertiary px-2 py-0.5 rounded-md font-mono text-text-primary">
+                  admin@smartseason.com
+                </code>
+              </div>
+              <div className="flex items-center justify-between">
+                <span className="text-text-secondary">Agent</span>
+                <code className="text-xs bg-surface-tertiary px-2 py-0.5 rounded-md font-mono text-text-primary">
+                  bob@smartseason.com
+                </code>
+              </div>
+              <div className="flex items-center justify-between">
+                <span className="text-text-secondary">Password</span>
+                <code className="text-xs bg-surface-tertiary px-2 py-0.5 rounded-md font-mono text-text-primary">
+                  password123
+                </code>
+              </div>
             </div>
           </div>
         </div>

@@ -6,6 +6,7 @@ import Input from "../components/ui/Input";
 import Select from "../components/ui/Select";
 import Card from "../components/ui/Card";
 import Spinner from "../components/ui/Spinner";
+import MultiSelect from "../components/ui/MultiSelect";
 import { FIELD_STAGES } from "../utils/constants";
 import toast from "react-hot-toast";
 
@@ -21,28 +22,43 @@ export default function FieldEditPage() {
     planting_date: "",
     current_stage: "planted",
   });
+  const [selectedAgents, setSelectedAgents] = useState([]);
+  const [originalAgentIds, setOriginalAgentIds] = useState([]);
 
   useEffect(() => {
-    loadField();
-  }, [id]);
+    let cancelled = false;
 
-  const loadField = async () => {
-    try {
-      const response = await fieldsAPI.get(id);
-      const field = response.data.field;
-      setFormData({
-        name: field.name,
-        crop_type: field.crop_type,
-        planting_date: field.planting_date,
-        current_stage: field.current_stage,
-      });
-    } catch (err) {
-      toast.error("Failed to load field");
-      navigate("/fields");
-    } finally {
-      setIsLoading(false);
-    }
-  };
+    const loadField = async () => {
+      try {
+        setIsLoading(true);
+        const response = await fieldsAPI.get(id);
+        const field = response.data.field;
+
+        if (!cancelled) {
+          setFormData({
+            name: field.name,
+            crop_type: field.crop_type,
+            planting_date: field.planting_date,
+            current_stage: field.current_stage,
+          });
+          setSelectedAgents(field.assigned_agents || []);
+          setOriginalAgentIds((field.assigned_agents || []).map((a) => a.id));
+        }
+      } catch {
+        if (!cancelled) {
+          toast.error("Failed to load field");
+          navigate("/fields");
+        }
+      } finally {
+        if (!cancelled) setIsLoading(false);
+      }
+    };
+
+    loadField();
+    return () => {
+      cancelled = true;
+    };
+  }, [id, navigate]);
 
   const validate = () => {
     const newErrors = {};
@@ -62,6 +78,26 @@ export default function FieldEditPage() {
     try {
       setIsSubmitting(true);
       await fieldsAPI.update(id, formData);
+
+      const currentIds = selectedAgents.map((a) => a.id);
+      const toAdd = selectedAgents.filter(
+        (a) => !originalAgentIds.includes(a.id),
+      );
+      const toRemove = originalAgentIds.filter(
+        (oid) => !currentIds.includes(oid),
+      );
+
+      if (toAdd.length > 0) {
+        await Promise.all(
+          toAdd.map((agent) => fieldsAPI.assignAgent(id, agent.id)),
+        );
+      }
+      if (toRemove.length > 0) {
+        await Promise.all(
+          toRemove.map((agentId) => fieldsAPI.removeAgent(id, agentId)),
+        );
+      }
+
       toast.success("Field updated successfully");
       navigate(`/fields/${id}`);
     } catch (err) {
@@ -84,8 +120,10 @@ export default function FieldEditPage() {
   return (
     <div className="max-w-2xl mx-auto space-y-6">
       <div>
-        <h2 className="text-2xl font-bold text-gray-900">Edit Field</h2>
-        <p className="text-sm text-gray-500 mt-1">Update field information</p>
+        <h2 className="text-2xl font-bold text-text-primary">Edit Field</h2>
+        <p className="text-sm text-text-tertiary mt-1">
+          Update field information and manage agents
+        </p>
       </div>
 
       <Card>
@@ -100,7 +138,6 @@ export default function FieldEditPage() {
               error={errors.name}
               required
             />
-
             <Input
               label="Crop Type"
               value={formData.crop_type}
@@ -110,7 +147,6 @@ export default function FieldEditPage() {
               error={errors.crop_type}
               required
             />
-
             <Input
               label="Planting Date"
               type="date"
@@ -121,7 +157,6 @@ export default function FieldEditPage() {
               error={errors.planting_date}
               required
             />
-
             <Select
               label="Current Stage"
               options={FIELD_STAGES.map((s) => ({
@@ -135,7 +170,14 @@ export default function FieldEditPage() {
             />
           </div>
 
-          <div className="flex gap-3 pt-4 border-t border-gray-100">
+          <MultiSelect
+            label="Manage Assigned Agents"
+            placeholder="Select agents..."
+            value={selectedAgents}
+            onChange={setSelectedAgents}
+          />
+
+          <div className="flex gap-3 pt-4 border-t border-border-primary">
             <Button type="submit" isLoading={isSubmitting} size="lg">
               Save Changes
             </Button>

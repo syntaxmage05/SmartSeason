@@ -196,11 +196,19 @@
       end
 
       def field_params
-        params.require(:field).permit(:name, :crop_type, :planting_date, :current_stage)
+        if params[:field].present?
+          params.require(:field).permit(:name, :crop_type, :planting_date, :current_stage)
+        else
+          params.permit(:name, :crop_type, :planting_date, :current_page)
+        end
       end
 
       def update_params
-        params.require(:field_update).permit(:stage, :notes)
+        if params[:field_update].present?
+          params.require(:field_update).permit(:stage, :notes)
+        else
+          params.permit(:stage, :notes)
+        end
       end
 
       def field_response(field)

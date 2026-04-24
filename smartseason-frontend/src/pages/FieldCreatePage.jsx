@@ -5,6 +5,7 @@ import Button from "../components/ui/Button";
 import Input from "../components/ui/Input";
 import Select from "../components/ui/Select";
 import Card from "../components/ui/Card";
+import MultiSelect from "../components/ui/MultiSelect";
 import { FIELD_STAGES } from "../utils/constants";
 import toast from "react-hot-toast";
 
@@ -18,6 +19,7 @@ export default function FieldCreatePage() {
     planting_date: new Date().toISOString().split("T")[0],
     current_stage: "planted",
   });
+  const [selectedAgents, setSelectedAgents] = useState([]);
 
   const validate = () => {
     const newErrors = {};
@@ -36,12 +38,19 @@ export default function FieldCreatePage() {
 
     try {
       setIsSubmitting(true);
-      await fieldsAPI.create({
-        ...formData,
-        planting_date: formData.planting_date,
-      });
+      const response = await fieldsAPI.create(formData);
+      const fieldId = response.data.field.id;
+
+      if (selectedAgents.length > 0) {
+        await Promise.all(
+          selectedAgents.map((agent) =>
+            fieldsAPI.assignAgent(fieldId, agent.id),
+          ),
+        );
+      }
+
       toast.success("Field created successfully");
-      navigate("/fields");
+      navigate(`/fields/${fieldId}`);
     } catch (err) {
       if (err.errors) {
         const serverErrors = {};
@@ -60,9 +69,11 @@ export default function FieldCreatePage() {
   return (
     <div className="max-w-2xl mx-auto space-y-6">
       <div>
-        <h2 className="text-2xl font-bold text-gray-900">Create New Field</h2>
-        <p className="text-sm text-gray-500 mt-1">
-          Add a new field to monitor during the growing season
+        <h2 className="text-2xl font-bold text-text-primary">
+          Create New Field
+        </h2>
+        <p className="text-sm text-text-tertiary mt-1">
+          Add a new field and assign agents to monitor it
         </p>
       </div>
 
@@ -79,7 +90,6 @@ export default function FieldCreatePage() {
               error={errors.name}
               required
             />
-
             <Input
               label="Crop Type"
               placeholder="e.g., Corn, Wheat, Soybeans"
@@ -90,7 +100,6 @@ export default function FieldCreatePage() {
               error={errors.crop_type}
               required
             />
-
             <Input
               label="Planting Date"
               type="date"
@@ -101,7 +110,6 @@ export default function FieldCreatePage() {
               error={errors.planting_date}
               required
             />
-
             <Select
               label="Initial Stage"
               options={FIELD_STAGES.map((s) => ({
@@ -115,7 +123,16 @@ export default function FieldCreatePage() {
             />
           </div>
 
-          <div className="flex gap-3 pt-4 border-t border-gray-100">
+          <div className="md:col-span-2">
+            <MultiSelect
+              label="Assign Field Agents"
+              placeholder="Select agents to assign..."
+              value={selectedAgents}
+              onChange={setSelectedAgents}
+            />
+          </div>
+
+          <div className="flex gap-3 pt-4 border-t border-border-primary">
             <Button type="submit" isLoading={isSubmitting} size="lg">
               Create Field
             </Button>

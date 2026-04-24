@@ -1,4 +1,6 @@
+// src/pages/FieldsPage.jsx
 import { useFields } from "../hooks/useFields";
+import { fieldsAPI } from "../api/fields";
 import { Link } from "react-router-dom";
 import Card from "../components/ui/Card";
 import Badge from "../components/ui/Badge";
@@ -9,6 +11,7 @@ import Spinner from "../components/ui/Spinner";
 import EmptyState from "../components/ui/EmptyState";
 import { getCropIcon, formatDate, getStageColor } from "../utils/formatters";
 import { FIELD_STAGES, FIELD_STATUSES } from "../utils/constants";
+import toast from "react-hot-toast";
 
 export default function FieldsPage() {
   const { fields, pagination, isLoading, params, setParams, refetch } =
@@ -26,12 +29,10 @@ export default function FieldsPage() {
     if (!confirm(`Delete "${name}"? This action cannot be undone.`)) return;
 
     try {
-      const { default: toast } = await import("react-hot-toast");
       await fieldsAPI.delete(id);
       toast.success("Field deleted");
       refetch();
     } catch (err) {
-      const { default: toast } = await import("react-hot-toast");
       toast.error(err.message || "Failed to delete field");
     }
   };

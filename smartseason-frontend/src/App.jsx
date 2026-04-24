@@ -1,7 +1,8 @@
 import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
 import { Toaster } from "react-hot-toast";
-import { AuthProvider } from "./contexts/AuthContext";
-import { useAuth } from "./hooks/useAuth";
+import { AuthProvider } from "./contexts/AuthProvider"; // Changed from AuthContext
+import { AuthContext } from "./contexts/AuthContext";
+import { useContext } from "react";
 import AppLayout from "./components/layout/AppLayout";
 import LoginPage from "./pages/LoginPage";
 import DashboardPage from "./pages/DashboardPage";
@@ -14,10 +15,14 @@ import NotFoundPage from "./pages/NotFoundPage";
 import Spinner from "./components/ui/Spinner";
 
 function ProtectedRoute({ children, adminOnly = false }) {
-  const { user, isAdmin, isLoading } = useAuth();
+  const { user, isAdmin, isLoading } = useContext(AuthContext);
 
   if (isLoading) {
-    return <Spinner size="lg" className="h-screen" />;
+    return (
+      <div className="min-h-screen flex items-center justify-center">
+        <Spinner size="lg" />
+      </div>
+    );
   }
 
   if (!user) {
@@ -32,10 +37,14 @@ function ProtectedRoute({ children, adminOnly = false }) {
 }
 
 function PublicRoute({ children }) {
-  const { user, isLoading } = useAuth();
+  const { user, isLoading } = useContext(AuthContext);
 
   if (isLoading) {
-    return <Spinner size="lg" className="h-screen" />;
+    return (
+      <div className="min-h-screen flex items-center justify-center">
+        <Spinner size="lg" />
+      </div>
+    );
   }
 
   if (user) {
@@ -43,67 +52,6 @@ function PublicRoute({ children }) {
   }
 
   return children;
-}
-
-function AppRoutes() {
-  return (
-    <Routes>
-      {/* Public Routes */}
-      <Route
-        path="/login"
-        element={
-          <PublicRoute>
-            <LoginPage />
-          </PublicRoute>
-        }
-      />
-
-      {/* Protected Routes */}
-      <Route
-        element={
-          <ProtectedRoute>
-            <AppLayout />
-          </ProtectedRoute>
-        }
-      >
-        <Route path="/dashboard" element={<DashboardPage />} />
-
-        {/* Admin Routes */}
-        <Route
-          path="/fields"
-          element={
-            <ProtectedRoute adminOnly>
-              <FieldsPage />
-            </ProtectedRoute>
-          }
-        />
-        <Route
-          path="/fields/new"
-          element={
-            <ProtectedRoute adminOnly>
-              <FieldCreatePage />
-            </ProtectedRoute>
-          }
-        />
-        <Route
-          path="/fields/:id/edit"
-          element={
-            <ProtectedRoute adminOnly>
-              <FieldEditPage />
-            </ProtectedRoute>
-          }
-        />
-
-        {/* Shared Routes */}
-        <Route path="/fields/:id" element={<FieldDetailPage />} />
-        <Route path="/my-fields" element={<MyFieldsPage />} />
-      </Route>
-
-      {/* Redirects and 404 */}
-      <Route path="/" element={<Navigate to="/dashboard" replace />} />
-      <Route path="*" element={<NotFoundPage />} />
-    </Routes>
-  );
 }
 
 export default function App() {
@@ -122,7 +70,55 @@ export default function App() {
             },
           }}
         />
-        <AppRoutes />
+        <Routes>
+          <Route
+            path="/login"
+            element={
+              <PublicRoute>
+                <LoginPage />
+              </PublicRoute>
+            }
+          />
+
+          <Route
+            element={
+              <ProtectedRoute>
+                <AppLayout />
+              </ProtectedRoute>
+            }
+          >
+            <Route path="/dashboard" element={<DashboardPage />} />
+            <Route
+              path="/fields"
+              element={
+                <ProtectedRoute adminOnly>
+                  <FieldsPage />
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/fields/new"
+              element={
+                <ProtectedRoute adminOnly>
+                  <FieldCreatePage />
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/fields/:id/edit"
+              element={
+                <ProtectedRoute adminOnly>
+                  <FieldEditPage />
+                </ProtectedRoute>
+              }
+            />
+            <Route path="/fields/:id" element={<FieldDetailPage />} />
+            <Route path="/my-fields" element={<MyFieldsPage />} />
+          </Route>
+
+          <Route path="/" element={<Navigate to="/dashboard" replace />} />
+          <Route path="*" element={<NotFoundPage />} />
+        </Routes>
       </AuthProvider>
     </BrowserRouter>
   );

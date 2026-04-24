@@ -6,18 +6,21 @@ import Spinner from "../components/ui/Spinner";
 import { getCropIcon } from "../utils/formatters";
 
 function StatCard({ icon, label, value, color }) {
+  const colors = {
+    indigo: "from-brand-50 to-brand-100 border-brand-200",
+    emerald: "from-success-50 to-success-100 border-success-200",
+    red: "from-danger-50 to-danger-100 border-danger-200",
+    blue: "from-info-50 to-info-100 border-info-200",
+  };
+
   return (
-    <Card>
-      <div className="flex items-center">
-        <div
-          className={`h-12 w-12 rounded-lg flex items-center justify-center text-xl ${color}`}
-        >
-          {icon}
-        </div>
-        <div className="ml-4">
-          <p className="text-sm font-medium text-gray-500">{label}</p>
-          <p className="text-3xl font-semibold text-gray-900 mt-0.5">{value}</p>
-        </div>
+    <Card className="!p-0 overflow-hidden">
+      <div className={`bg-gradient-to-br ${colors[color]} p-4 border-b`}>
+        <span className="text-2xl">{icon}</span>
+      </div>
+      <div className="p-4">
+        <p className="text-sm font-medium text-text-tertiary">{label}</p>
+        <p className="text-2xl font-bold text-text-primary mt-0.5">{value}</p>
       </div>
     </Card>
   );

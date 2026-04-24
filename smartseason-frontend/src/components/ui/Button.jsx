@@ -1,3 +1,4 @@
+// src/components/ui/Button.jsx
 import { forwardRef } from "react";
 
 const Button = forwardRef(
@@ -14,22 +15,25 @@ const Button = forwardRef(
     ref,
   ) => {
     const baseStyles =
-      "inline-flex items-center justify-center font-medium rounded-lg transition-all duration-200 focus:outline-none focus:ring-2 focus:ring-offset-2 disabled:opacity-50 disabled:cursor-not-allowed";
+      "inline-flex items-center justify-center font-medium rounded-xl transition-all duration-200 focus:outline-none focus:ring-2 focus:ring-offset-2 disabled:opacity-50 disabled:cursor-not-allowed";
 
     const variants = {
       primary:
-        "bg-indigo-600 text-white hover:bg-indigo-500 focus:ring-indigo-600 shadow-sm",
+        "bg-brand-600 text-white hover:bg-brand-700 focus:ring-brand-500 shadow-sm hover:shadow-md active:scale-[0.98]",
       secondary:
-        "bg-white text-gray-700 border border-gray-300 hover:bg-gray-50 focus:ring-indigo-600 shadow-sm",
+        "bg-white text-text-primary border border-border-primary hover:bg-surface-tertiary focus:ring-brand-500 shadow-sm hover:shadow-md active:scale-[0.98]",
       danger:
-        "bg-red-600 text-white hover:bg-red-500 focus:ring-red-600 shadow-sm",
-      ghost: "text-gray-700 hover:bg-gray-100 focus:ring-gray-500",
+        "bg-danger-500 text-white hover:bg-danger-700 focus:ring-danger-500 shadow-sm hover:shadow-md active:scale-[0.98]",
+      ghost:
+        "text-text-secondary hover:text-text-primary hover:bg-surface-tertiary focus:ring-brand-500",
+      success:
+        "bg-success-500 text-white hover:bg-success-700 focus:ring-success-500 shadow-sm hover:shadow-md active:scale-[0.98]",
     };
 
     const sizes = {
-      sm: "px-3 py-1.5 text-sm gap-1.5",
-      md: "px-4 py-2 text-sm gap-2",
-      lg: "px-6 py-3 text-base gap-2",
+      sm: "px-3.5 py-2 text-sm gap-1.5",
+      md: "px-5 py-2.5 text-sm gap-2",
+      lg: "px-6 py-3 text-base gap-2.5",
     };
 
     return (

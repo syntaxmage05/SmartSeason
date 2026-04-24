@@ -4,18 +4,18 @@ class Api::DashboardController < ApplicationController
   # GET /api/dashboard
   def summary
     if current_user.role_admin?
-      render_success(admin_dashboard_data)
+      render json: { success: true, data: admin_dashboard_data }
     else
-      render_success(agent_dashboard_data)
+      render json: { success: true, data: agent_dashboard_data }
     end
   end
 
   # GET /api/dashboard/statistics
   def statistics
     if current_user.role_admin?
-      render_success(admin_statistics)
+      render json: { success: true, data: admin_statistics }
     else
-      render_success(agent_statistics)
+      render json: { success: true, data: agent_statistics }
     end
   end
 
@@ -32,8 +32,9 @@ class Api::DashboardController < ApplicationController
         .limit(10)
     end
 
-    render_success(
-      {
+    render json: {
+      success: true,
+      data: {
         activities: updates.map do |update|
           {
             id: update.id,
@@ -42,10 +43,11 @@ class Api::DashboardController < ApplicationController
             stage: update.stage,
             notes: update.notes&.truncate(100),
             created_at: update.created_at,
-            time_ago: ActionController::Base.helpers.time_ago_in_words(update.created_at)
+            time_ago: time_ago_in_words(update.created_at)
           }
         end
-      })
+      }
+    }
   end
 
   private

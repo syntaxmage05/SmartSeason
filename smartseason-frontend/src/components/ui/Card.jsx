@@ -6,7 +6,11 @@ export default function Card({
 }) {
   return (
     <div
-      className={`bg-white rounded-xl border border-gray-200 shadow-sm ${hover ? "hover:shadow-md transition-shadow duration-200" : ""} ${padding ? "p-6" : ""} ${className}`}
+      className={`bg-surface-primary rounded-2xl border border-border-primary shadow-card ${
+        hover
+          ? "hover:shadow-card-hover hover:border-brand-200 transition-all duration-300"
+          : ""
+      } ${padding ? "p-6" : ""} ${className}`}
     >
       {children}
     </div>

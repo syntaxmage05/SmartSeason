@@ -5,7 +5,6 @@ import { useAuth } from "../hooks/useAuth";
 import Card from "../components/ui/Card";
 import Badge from "../components/ui/Badge";
 import Button from "../components/ui/Button";
-import Input from "../components/ui/Input";
 import Select from "../components/ui/Select";
 import Spinner from "../components/ui/Spinner";
 import EmptyState from "../components/ui/EmptyState";
@@ -30,30 +29,44 @@ export default function FieldDetailPage() {
   const [showUpdateForm, setShowUpdateForm] = useState(false);
   const [updateForm, setUpdateForm] = useState({ stage: "", notes: "" });
   const [errors, setErrors] = useState({});
+  const [refreshKey, setRefreshKey] = useState(0);
 
   useEffect(() => {
+    let cancelled = false;
+
+    const loadFieldData = async () => {
+      try {
+        setIsLoading(true);
+        const [fieldRes, updatesRes] = await Promise.all([
+          fieldsAPI.get(id),
+          fieldsAPI.getUpdates(id),
+        ]);
+
+        if (!cancelled) {
+          setField(fieldRes.data.field);
+          setUpdates(updatesRes.data.updates);
+        }
+      } catch {
+        if (!cancelled) {
+          toast.error("Failed to load field data");
+          navigate(isAdmin ? "/fields" : "/my-fields");
+        }
+      } finally {
+        if (!cancelled) {
+          setIsLoading(false);
+        }
+      }
+    };
+
     loadFieldData();
-  }, [id]);
 
-  const loadFieldData = async () => {
-    try {
-      setIsLoading(true);
-      const [fieldRes, updatesRes] = await Promise.all([
-        fieldsAPI.get(id),
-        fieldsAPI.getUpdates(id),
-        fieldsAPI.list(),
-      ]);
-      setField(fieldRes.data.field);
-      setUpdates(updatesRes.data.updates);
+    return () => {
+      cancelled = true;
+    };
+  }, [id, refreshKey, navigate, isAdmin]);
 
-      // Set current agents
-      setAvailableAgents(fieldRes.data.field.assigned_agents || []);
-    } catch (err) {
-      toast.error("Failed to load field data");
-      navigate("/fields");
-    } finally {
-      setIsLoading(false);
-    }
+  const refreshData = () => {
+    setRefreshKey((prev) => prev + 1);
   };
 
   const handleAddUpdate = async (e) => {
@@ -74,7 +87,7 @@ export default function FieldDetailPage() {
       toast.success("Update recorded successfully");
       setShowUpdateForm(false);
       setUpdateForm({ stage: "", notes: "" });
-      loadFieldData();
+      refreshData();
     } catch (err) {
       toast.error(err.message || "Failed to add update");
     } finally {
@@ -82,21 +95,11 @@ export default function FieldDetailPage() {
     }
   };
 
-  const handleAssignAgent = async (agentId) => {
-    try {
-      await fieldsAPI.assignAgent(id, agentId);
-      toast.success("Agent assigned successfully");
-      loadFieldData();
-    } catch (err) {
-      toast.error(err.message || "Failed to assign agent");
-    }
-  };
-
   const handleRemoveAgent = async (agentId) => {
     try {
       await fieldsAPI.removeAgent(id, agentId);
       toast.success("Agent removed successfully");
-      loadFieldData();
+      refreshData();
     } catch (err) {
       toast.error(err.message || "Failed to remove agent");
     }
@@ -190,7 +193,7 @@ export default function FieldDetailPage() {
           {/* Assigned Agents */}
           <Card>
             <h3 className="text-base font-semibold text-gray-900 mb-4">
-              Assigned Agents ({field.assigned_agents_count})
+              Assigned Agents ({field.assigned_agents?.length || 0})
             </h3>
             {field.assigned_agents?.length > 0 ? (
               <ul className="space-y-2">
@@ -213,7 +216,7 @@ export default function FieldDetailPage() {
                     {isAdmin && (
                       <button
                         onClick={() => handleRemoveAgent(agent.id)}
-                        className="text-red-600 hover:text-red-800 text-sm"
+                        className="text-red-600 hover:text-red-800 text-sm font-medium"
                       >
                         Remove
                       </button>

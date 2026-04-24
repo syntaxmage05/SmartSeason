@@ -1,4 +1,4 @@
-import { useState } from "react";
+// src/pages/MyFieldsPage.jsx
 import { Link } from "react-router-dom";
 import { useFields } from "../hooks/useFields";
 import Card from "../components/ui/Card";
@@ -11,7 +11,6 @@ import { FIELD_STATUSES } from "../utils/constants";
 
 export default function MyFieldsPage() {
   const { fields, isLoading } = useFields();
-  const [expandedField, setExpandedField] = useState(null);
 
   if (isLoading) return <Spinner size="lg" className="h-96" />;
 

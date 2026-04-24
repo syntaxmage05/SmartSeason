@@ -5,20 +5,17 @@ const Select = forwardRef(
     return (
       <div className={className}>
         {label && (
-          <label className="block text-sm font-medium text-gray-700 mb-1.5">
+          <label className="block text-sm font-medium text-text-primary mb-1.5">
             {label}
-            {props.required && <span className="text-red-500 ml-1">*</span>}
+            {props.required && <span className="text-danger-500 ml-1">*</span>}
           </label>
         )}
         <select
           ref={ref}
-          className={`block w-full rounded-lg border px-3 py-2 text-sm shadow-sm transition-colors
-          focus:outline-none focus:ring-2 focus:ring-indigo-600 focus:border-indigo-600
-          ${
-            error
-              ? "border-red-300 focus:ring-red-500 focus:border-red-500"
-              : "border-gray-300"
-          }`}
+          className={`block w-full rounded-xl border px-4 py-2.5 text-sm shadow-sm transition-all duration-200
+          focus:outline-none focus:ring-2 focus:ring-brand-500 focus:border-brand-500
+          ${error ? "border-danger-300 focus:ring-danger-500 focus:border-danger-500" : "border-border-primary"}
+        `}
           {...props}
         >
           {options.map((opt) => (
@@ -27,7 +24,7 @@ const Select = forwardRef(
             </option>
           ))}
         </select>
-        {error && <p className="mt-1.5 text-sm text-red-600">{error}</p>}
+        {error && <p className="mt-1.5 text-sm text-danger-500">{error}</p>}
       </div>
     );
   },
