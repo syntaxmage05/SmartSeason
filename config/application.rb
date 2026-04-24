@@ -42,5 +42,12 @@ module Smartseason
     # Middleware like session, flash, cookies can be added back manually.
     # Skip views, helpers and assets when generating a new resource.
     config.api_only = true
+
+    # Rack attack middleware
+    config.middleware.use Rack::Attack
+
+    # Session store for Devise
+    config.middleware.use ActionDispatch::Cookies
+    config.middleware.use ActionDispatch::Session::CookieStore
   end
 end

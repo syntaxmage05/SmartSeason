@@ -60,3 +60,5 @@ group :development, :test do
 end
 
 gem "fast_jsonapi"
+gem 'rack-attack'
+gem 'redis'
