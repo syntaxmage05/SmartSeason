@@ -25,7 +25,7 @@ class User < ApplicationRecord
   end
 
   def self.revoke_jwt(payload, user)
-    user.update_column(:jti, nil)
+    user.update_column(:jti, SecureRandom.uuid)
   end
 
   def field_ids_accessible

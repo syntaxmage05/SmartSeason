@@ -14,29 +14,35 @@ class ApplicationController < ActionController::API
   private
 
     def authenticate_user!
-      header = request.headers["Authorization"]
-      token = header&.split(" ")&.last
+      token = request.headers["Authorization"]&.split(" ")&.last
 
-      if token.blank?
+      unless token
         render_unauthorized("Authentication token is missing")
         return
       end
 
       begin
-        decoded = JWT.decode(token, Rails.application.credentials.secret_key_base, true, algorithm: "HS256")
-        user_id = decoded[0]["sub"]
-        jti = decoded[0]["jti"]
+        payload = JWT.decode(
+          token,
+          Rails.application.credentials.secret_key_base,
+          true,
+          algorithm: "HS256"
+        ).first
 
-        @current_user = User.find(user_id)
+        @current_user = User.find(payload["sub"])
 
-        unless @current_user&.jti == jti
+        # JTI check - using your existing column
+        unless @current_user&.jti == payload["jti"]
           render_unauthorized("Token has been revoked")
-          nil
+          return
         end
+
+        sign_in(@current_user, store: false)
+
       rescue JWT::ExpiredSignature
         render_unauthorized("Token has expired")
-      rescue JWT::DecodeError => e
-        render_unauthorized("Invalid token: #{e.message}")
+      rescue JWT::DecodeError
+        render_unauthorized("Invalid token")
       rescue ActiveRecord::RecordNotFound
         render_unauthorized("User not found")
       end
@@ -46,14 +52,17 @@ class ApplicationController < ActionController::API
       @current_user
     end
 
+    def user_signed_in?
+      current_user.present?
+    end
+
+    # Error handlers
     def user_not_authorized(exception)
-      policy_name = exception.policy.class.to_s.underscore
-      message = exception.message || "You are not authorized to perform this action"
-      render_forbidden(message)
+      render_forbidden(exception.message || "You are not authorized to perform this action")
     end
 
     def record_not_found(exception)
-      render_not_found(exception.model)
+      render_not_found(exception.model || "Resource")
     end
 
     def record_invalid(exception)

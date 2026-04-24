@@ -2,17 +2,24 @@
 
 Rails.application.routes.draw do
   namespace :api do
-    # Auth
-    post "auth/login", to: "auth#login"
-    delete "auth/logout", to: "auth#logout"
-    get "auth/me", to: "auth#me"
+    # Devise with JWT - custom controllers
+    devise_for :users,
+      controllers: {
+        sessions: "api/sessions"
+      },
+      path: "auth",
+      path_names: {
+        sign_in: "login",
+        sign_out: "logout"
+      },
+      defaults: { format: :json }
 
     # Dashboard
     get "dashboard", to: "dashboard#summary"
     get "dashboard/statistics", to: "dashboard#statistics"
     get "dashboard/recent_activity", to: "dashboard#recent_activity"
 
-    # Fields with nested resources
+    # Fields
     resources :fields do
       member do
         post :assign_agent
@@ -20,14 +27,9 @@ Rails.application.routes.draw do
         get :updates
         post :add_update
       end
-
-      # Collection routes
-      collection do
-        get :statistics
-      end
     end
 
-    # Users (for admin management)
+    # Users/Agents
     resources :users, only: [:index, :show] do
       collection do
         get :agents
