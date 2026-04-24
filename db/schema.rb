@@ -10,9 +10,31 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.0].define(version: 2026_04_24_131418) do
+ActiveRecord::Schema[8.0].define(version: 2026_04_24_132021) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
+
+  create_table "field_assignments", force: :cascade do |t|
+    t.bigint "field_id", null: false
+    t.bigint "user_id", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["field_id", "user_id"], name: "index_field_assignments_on_field_id_and_user_id", unique: true
+    t.index ["field_id"], name: "index_field_assignments_on_field_id"
+    t.index ["user_id"], name: "index_field_assignments_on_user_id"
+  end
+
+  create_table "field_updates", force: :cascade do |t|
+    t.bigint "field_id", null: false
+    t.bigint "user_id", null: false
+    t.integer "stage", null: false
+    t.text "notes"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["field_id", "created_at"], name: "index_field_updates_on_field_id_and_created_at"
+    t.index ["field_id"], name: "index_field_updates_on_field_id"
+    t.index ["user_id"], name: "index_field_updates_on_user_id"
+  end
 
   create_table "fields", force: :cascade do |t|
     t.string "name", null: false
@@ -42,5 +64,9 @@ ActiveRecord::Schema[8.0].define(version: 2026_04_24_131418) do
     t.index ["reset_password_token"], name: "index_users_on_reset_password_token", unique: true
   end
 
+  add_foreign_key "field_assignments", "fields"
+  add_foreign_key "field_assignments", "users"
+  add_foreign_key "field_updates", "fields"
+  add_foreign_key "field_updates", "users"
   add_foreign_key "fields", "users", column: "admin_id"
 end
