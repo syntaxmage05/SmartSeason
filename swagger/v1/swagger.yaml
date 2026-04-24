@@ -1,21 +1,49 @@
----
 openapi: 3.0.1
 info:
   title: SmartSeason Field Monitoring API
   version: v1
-  description: API for tracking crop progress across multiple fields during a growing
-    season
+  description: >
+    API for tracking crop progress across multiple fields during a growing season.
+
+    ## Authentication
+
+    All endpoints except login require JWT authentication.
+    Include the token in the Authorization header: `Bearer <token>`
+
+    ## Roles
+
+    - **Admin**: Full access to all fields, can create/delete fields and assign agents
+    - **Agent**: Can only view assigned fields and add updates
+
+    ## Rate Limiting
+
+    - General API: 300 requests per 5 minutes per IP
+    - Login attempts: 5 per 20 seconds per IP
+    - Field updates: 30 per minute per IP
+    - Field creation: 10 per minute per IP
+
+    Rate limit headers are included in all responses:
+    - `X-RateLimit-Limit` - Maximum requests allowed
+    - `X-RateLimit-Remaining` - Requests left in current window
+    - `X-RateLimit-Reset` - When the window resets
   contact:
     name: SmartSeason Team
     email: dev@smartseason.com
+tags:
+  - name: Authentication
+    description: User login and logout operations
+  - name: Dashboard
+    description: Summary and statistics endpoints
+  - name: Fields
+    description: Field management and monitoring
 servers:
-- url: http://localhost:3000
-  description: Development server
-- url: https://{subdomain}.smartseason.com
-  description: Production server
-  variables:
-    subdomain:
-      default: api
+  - url: http://localhost:3000
+    description: Development server
+  - url: https://{subdomain}.smartseason.com
+    description: Production server
+    variables:
+      subdomain:
+        default: api
 components:
   securitySchemes:
     bearer_auth:
@@ -38,7 +66,15 @@ components:
             type: string
           nullable: true
           example:
-          - Field name can't be blank
+            - Field name can't be blank
+    Success:
+      type: object
+      properties:
+        success:
+          type: boolean
+          example: true
+        message:
+          type: string
     User:
       type: object
       properties:
@@ -52,8 +88,27 @@ components:
         role:
           type: string
           enum:
-          - admin
-          - agent
+            - admin
+            - agent
+    Agent:
+      type: object
+      properties:
+        id:
+          type: integer
+        name:
+          type: string
+        email:
+          type: string
+          format: email
+        assigned_fields_count:
+          type: integer
+        active_fields_count:
+          type: integer
+        recent_updates_count:
+          type: integer
+        joined_at:
+          type: string
+          format: date-time
     Field:
       type: object
       properties:
@@ -68,21 +123,21 @@ components:
         planting_date:
           type: string
           format: date
-          example: '2026-03-15'
+          example: "2026-03-15"
         current_stage:
           type: string
           enum:
-          - planted
-          - growing
-          - ready
-          - harvested
+            - planted
+            - growing
+            - ready
+            - harvested
           example: growing
         computed_status:
           type: string
           enum:
-          - active
-          - at_risk
-          - completed
+            - active
+            - at_risk
+            - completed
           example: active
         days_since_planting:
           type: integer
@@ -100,6 +155,27 @@ components:
           type: string
           format: date-time
           nullable: true
+    FieldDetail:
+      allOf:
+        - "$ref": "#/components/schemas/Field"
+        - type: object
+          properties:
+            assigned_agents:
+              type: array
+              items:
+                type: object
+                properties:
+                  id:
+                    type: integer
+                  name:
+                    type: string
+                  email:
+                    type: string
+                    format: email
+            recent_updates:
+              type: array
+              items:
+                "$ref": "#/components/schemas/FieldUpdate"
     FieldUpdate:
       type: object
       properties:
@@ -108,10 +184,10 @@ components:
         stage:
           type: string
           enum:
-          - planted
-          - growing
-          - ready
-          - harvested
+            - planted
+            - growing
+            - ready
+            - harvested
         notes:
           type: string
           nullable: true
@@ -140,6 +216,9 @@ components:
               type: integer
             at_risk_fields:
               type: integer
+            needs_attention:
+              type: integer
+              description: Fields that are at risk or ready for harvest (agent only)
         by_stage:
           type: object
           properties:
@@ -164,81 +243,175 @@ components:
               type: integer
             completed:
               type: integer
+    Pagination:
+      type: object
+      properties:
+        current_page:
+          type: integer
+        total_pages:
+          type: integer
+        total_count:
+          type: integer
+        per_page:
+          type: integer
+    LoginRequest:
+      type: object
+      properties:
+        email:
+          type: string
+          format: email
+          example: admin@smartseason.com
+        password:
+          type: string
+          format: password
+          example: password123
+      required:
+        - email
+        - password
+    LoginResponse:
+      type: object
+      properties:
+        success:
+          type: boolean
+          example: true
+        message:
+          type: string
+        data:
+          type: object
+          properties:
+            token:
+              type: string
+            user:
+              "$ref": "#/components/schemas/User"
+    FieldCreateRequest:
+      type: object
+      properties:
+        name:
+          type: string
+          example: New Corn Field
+        crop_type:
+          type: string
+          example: Corn
+        planting_date:
+          type: string
+          format: date
+          example: "2026-04-24"
+        current_stage:
+          type: string
+          enum:
+            - planted
+            - growing
+            - ready
+            - harvested
+          default: planted
+      required:
+        - name
+        - crop_type
+        - planting_date
+    FieldUpdateRequest:
+      type: object
+      properties:
+        name:
+          type: string
+        crop_type:
+          type: string
+        planting_date:
+          type: string
+          format: date
+        current_stage:
+          type: string
+          enum:
+            - planted
+            - growing
+            - ready
+            - harvested
+    FieldObservationRequest:
+      type: object
+      properties:
+        stage:
+          type: string
+          enum:
+            - planted
+            - growing
+            - ready
+            - harvested
+          description: New stage for the field
+        notes:
+          type: string
+          description: Observations or notes about the field
+          example: Crops are showing good growth after recent rain
+      required:
+        - stage
+    AssignAgentRequest:
+      type: object
+      properties:
+        agent_id:
+          type: integer
+          description: ID of the agent to assign
+      required:
+        - agent_id
 paths:
   "/api/auth/login":
     post:
       summary: Authenticate user
       tags:
-      - Authentication
-      parameters: []
+        - Authentication
       responses:
-        '200':
+        "200":
           description: login successful
           content:
             application/json:
               schema:
-                type: object
-                properties:
-                  success:
-                    type: boolean
-                    example: true
-                  message:
-                    type: string
-                  data:
-                    type: object
-                    properties:
-                      token:
-                        type: string
-                      user:
-                        "$ref": "#/components/schemas/User"
-        '401':
+                "$ref": "#/components/schemas/LoginResponse"
+        "401":
           description: invalid credentials
           content:
             application/json:
               schema:
-                type: object
-                properties:
-                  success:
-                    type: boolean
-                    example: false
-                  message:
-                    type: string
-        '429':
+                "$ref": "#/components/schemas/Error"
+        "429":
           description: rate limited
           content:
             application/json:
               schema:
                 "$ref": "#/components/schemas/Error"
       requestBody:
+        required: true
         content:
           application/json:
             schema:
-              type: object
-              properties:
-                user:
-                  type: object
-                  properties:
-                    email:
-                      type: string
-                      format: email
-                      example: admin@smartseason.com
-                    password:
-                      type: string
-                      format: password
-                      example: password123
-                  required:
-                  - email
-                  - password
+              "$ref": "#/components/schemas/LoginRequest"
   "/api/auth/logout":
     delete:
       summary: Logout user
+      description: Revokes the current JWT token
       tags:
-      - Authentication
+        - Authentication
       security:
-      - bearer_auth: []
+        - bearer_auth: []
       responses:
-        '200':
+        "200":
           description: logout successful
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/Success"
+        "401":
+          description: not authenticated
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/Error"
+  "/api/auth/me":
+    get:
+      summary: Get current user
+      tags:
+        - Authentication
+      security:
+        - bearer_auth: []
+      responses:
+        "200":
+          description: current user info
           content:
             application/json:
               schema:
@@ -247,9 +420,165 @@ paths:
                   success:
                     type: boolean
                     example: true
-                  message:
-                    type: string
-        '401':
+                  data:
+                    type: object
+                    properties:
+                      user:
+                        "$ref": "#/components/schemas/User"
+        "401":
+          description: not authenticated
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/Error"
+  "/api/dashboard":
+    get:
+      summary: Get dashboard summary
+      description: Returns role-specific dashboard data
+      tags:
+        - Dashboard
+      security:
+        - bearer_auth: []
+      responses:
+        "200":
+          description: dashboard data
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    example: true
+                  data:
+                    "$ref": "#/components/schemas/Dashboard"
+        "401":
+          description: not authenticated
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/Error"
+  "/api/dashboard/statistics":
+    get:
+      summary: Get detailed statistics
+      description: |
+        Returns detailed statistics.
+        Admin sees all fields, agents see only their assigned fields.
+      tags:
+        - Dashboard
+      security:
+        - bearer_auth: []
+      responses:
+        "200":
+          description: statistics data
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    example: true
+                  data:
+                    type: object
+                    properties:
+                      average_days_to_harvest:
+                        type: number
+                        format: float
+                        example: 65.5
+                      crop_distribution:
+                        type: object
+                        additionalProperties:
+                          type: integer
+                        example:
+                          Corn: 3
+                          Wheat: 2
+                          Soybeans: 2
+                      agent_workload:
+                        type: array
+                        items:
+                          type: object
+                          properties:
+                            agent_id:
+                              type: integer
+                            agent_name:
+                              type: string
+                            assigned_fields:
+                              type: integer
+                            active_fields:
+                              type: integer
+                            recent_updates:
+                              type: integer
+                      monthly_updates:
+                        type: object
+                        additionalProperties:
+                          type: integer
+                      updates_this_week:
+                        type: integer
+                      fields_needing_attention:
+                        type: array
+                        items:
+                          type: object
+                          properties:
+                            id:
+                              type: integer
+                            name:
+                              type: string
+                            status:
+                              type: string
+                            stage:
+                              type: string
+        "401":
+          description: not authenticated
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/Error"
+  "/api/dashboard/recent_activity":
+    get:
+      summary: Get recent field updates
+      description: Returns the 10 most recent field updates
+      tags:
+        - Dashboard
+      security:
+        - bearer_auth: []
+      responses:
+        "200":
+          description: recent activities
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    example: true
+                  data:
+                    type: object
+                    properties:
+                      activities:
+                        type: array
+                        items:
+                          type: object
+                          properties:
+                            id:
+                              type: integer
+                            field_name:
+                              type: string
+                            agent_name:
+                              type: string
+                            stage:
+                              type: string
+                            notes:
+                              type: string
+                              nullable: true
+                            created_at:
+                              type: string
+                              format: date-time
+                            time_ago:
+                              type: string
+                              example: about 2 hours ago
+        "401":
           description: not authenticated
           content:
             application/json:
@@ -259,51 +588,54 @@ paths:
     get:
       summary: List fields
       tags:
-      - Fields
+        - Fields
       security:
-      - bearer_auth: []
+        - bearer_auth: []
       parameters:
-      - name: crop_type
-        in: query
-        required: false
-        description: Filter by crop type
-        schema:
-          type: string
-      - name: stage
-        in: query
-        type: string
-        required: false
-        schema:
-          enum:
-          - planted
-          - growing
-          - ready
-          - harvested
-        description: Filter by stage
-      - name: status
-        in: query
-        type: string
-        required: false
-        schema:
-          enum:
-          - active
-          - at_risk
-          - completed
-        description: Filter by computed status
-      - name: page
-        in: query
-        required: false
-        description: Page number
-        schema:
-          type: integer
-      - name: per_page
-        in: query
-        required: false
-        description: Items per page
-        schema:
-          type: integer
+        - name: crop_type
+          in: query
+          required: false
+          description: Filter by crop type
+          schema:
+            type: string
+          example: Corn
+        - name: stage
+          in: query
+          required: false
+          description: Filter by field stage
+          schema:
+            type: string
+            enum:
+              - planted
+              - growing
+              - ready
+              - harvested
+        - name: status
+          in: query
+          required: false
+          description: Filter by computed status
+          schema:
+            type: string
+            enum:
+              - active
+              - at_risk
+              - completed
+        - name: page
+          in: query
+          required: false
+          description: Page number (starts at 1)
+          schema:
+            type: integer
+            default: 1
+        - name: per_page
+          in: query
+          required: false
+          description: Items per page
+          schema:
+            type: integer
+            default: 10
       responses:
-        '200':
+        "200":
           description: fields list
           content:
             application/json:
@@ -321,17 +653,8 @@ paths:
                         items:
                           "$ref": "#/components/schemas/Field"
                       pagination:
-                        type: object
-                        properties:
-                          current_page:
-                            type: integer
-                          total_pages:
-                            type: integer
-                          total_count:
-                            type: integer
-                          per_page:
-                            type: integer
-        '401':
+                        "$ref": "#/components/schemas/Pagination"
+        "401":
           description: unauthorized
           content:
             application/json:
@@ -339,13 +662,13 @@ paths:
                 "$ref": "#/components/schemas/Error"
     post:
       summary: Create field
+      description: Admin only. Creates a new field.
       tags:
-      - Fields
+        - Fields
       security:
-      - bearer_auth: []
-      parameters: []
+        - bearer_auth: []
       responses:
-        '201':
+        "201":
           description: field created
           content:
             application/json:
@@ -362,61 +685,53 @@ paths:
                     properties:
                       field:
                         "$ref": "#/components/schemas/Field"
-        '422':
-          description: invalid parameters
+        "401":
+          description: not authenticated
           content:
             application/json:
               schema:
                 "$ref": "#/components/schemas/Error"
-        '403':
+        "403":
           description: forbidden - not admin
           content:
             application/json:
               schema:
                 "$ref": "#/components/schemas/Error"
+        "422":
+          description: invalid parameters
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/Error"
+        "429":
+          description: rate limited
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/Error"
       requestBody:
+        required: true
         content:
           application/json:
             schema:
-              type: object
-              properties:
-                name:
-                  type: string
-                  example: New Corn Field
-                crop_type:
-                  type: string
-                  example: Corn
-                planting_date:
-                  type: string
-                  format: date
-                  example: '2026-04-24'
-                current_stage:
-                  type: string
-                  enum:
-                  - planted
-                  - growing
-                  - ready
-                  - harvested
-                  default: planted
-              required:
-              - name
-              - crop_type
-              - planting_date
+              "$ref": "#/components/schemas/FieldCreateRequest"
   "/api/fields/{id}":
     parameters:
-    - name: id
-      in: path
-      required: true
-      schema:
-        type: integer
+      - name: id
+        in: path
+        required: true
+        description: Field ID
+        schema:
+          type: integer
     get:
       summary: Get field details
+      description: Returns detailed field information including assigned agents and recent updates
       tags:
-      - Fields
+        - Fields
       security:
-      - bearer_auth: []
+        - bearer_auth: []
       responses:
-        '200':
+        "200":
           description: field details
           content:
             application/json:
@@ -430,8 +745,20 @@ paths:
                     type: object
                     properties:
                       field:
-                        "$ref": "#/components/schemas/Field"
-        '404':
+                        "$ref": "#/components/schemas/FieldDetail"
+        "401":
+          description: not authenticated
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/Error"
+        "403":
+          description: forbidden - not authorized to view this field
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/Error"
+        "404":
           description: field not found
           content:
             application/json:
@@ -439,13 +766,13 @@ paths:
                 "$ref": "#/components/schemas/Error"
     put:
       summary: Update field
+      description: Admin only. Updates field details.
       tags:
-      - Fields
+        - Fields
       security:
-      - bearer_auth: []
-      parameters: []
+        - bearer_auth: []
       responses:
-        '200':
+        "200":
           description: field updated
           content:
             application/json:
@@ -462,61 +789,183 @@ paths:
                     properties:
                       field:
                         "$ref": "#/components/schemas/Field"
+        "401":
+          description: not authenticated
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/Error"
+        "403":
+          description: forbidden - not admin
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/Error"
+        "404":
+          description: field not found
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/Error"
+        "422":
+          description: invalid parameters
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/Error"
       requestBody:
         content:
           application/json:
             schema:
-              type: object
-              properties:
-                name:
-                  type: string
-                crop_type:
-                  type: string
-                planting_date:
-                  type: string
-                  format: date
-                current_stage:
-                  type: string
-                  enum:
-                  - planted
-                  - growing
-                  - ready
-                  - harvested
+              "$ref": "#/components/schemas/FieldUpdateRequest"
     delete:
       summary: Delete field
+      description: Admin only. Permanently deletes a field and all associated data.
       tags:
-      - Fields
+        - Fields
       security:
-      - bearer_auth: []
+        - bearer_auth: []
       responses:
-        '200':
+        "200":
           description: field deleted
           content:
             application/json:
               schema:
-                type: object
-                properties:
-                  success:
-                    type: boolean
-                    example: true
-                  message:
-                    type: string
+                "$ref": "#/components/schemas/Success"
+        "401":
+          description: not authenticated
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/Error"
+        "403":
+          description: forbidden - not admin
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/Error"
+        "404":
+          description: field not found
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/Error"
+  "/api/fields/{id}/assign_agent":
+    parameters:
+      - name: id
+        in: path
+        required: true
+        description: Field ID
+        schema:
+          type: integer
+    post:
+      summary: Assign agent to field
+      description: Admin only. Assigns a field agent to a field.
+      tags:
+        - Fields
+      security:
+        - bearer_auth: []
+      responses:
+        "200":
+          description: agent assigned successfully
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/Success"
+        "401":
+          description: not authenticated
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/Error"
+        "403":
+          description: forbidden - admin only
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/Error"
+        "404":
+          description: agent or field not found
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/Error"
+        "409":
+          description: agent already assigned to this field
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/Error"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              "$ref": "#/components/schemas/AssignAgentRequest"
+  "/api/fields/{id}/remove_agent":
+    parameters:
+      - name: id
+        in: path
+        required: true
+        description: Field ID
+        schema:
+          type: integer
+    delete:
+      summary: Remove agent from field
+      description: Admin only. Removes an agent's assignment from a field.
+      tags:
+        - Fields
+      security:
+        - bearer_auth: []
+      parameters:
+        - name: agent_id
+          in: query
+          required: true
+          description: Agent ID to remove
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: agent removed successfully
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/Success"
+        "401":
+          description: not authenticated
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/Error"
+        "403":
+          description: forbidden - admin only
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/Error"
+        "404":
+          description: assignment not found
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/Error"
   "/api/fields/{id}/add_update":
     parameters:
-    - name: id
-      in: path
-      required: true
-      schema:
-        type: integer
+      - name: id
+        in: path
+        required: true
+        description: Field ID
+        schema:
+          type: integer
     post:
-      summary: Add field update
+      summary: Add field observation
+      description: Agent only. Adds an observation/update to an assigned field and advances its stage.
       tags:
-      - Fields
+        - Fields
       security:
-      - bearer_auth: []
-      parameters: []
+        - bearer_auth: []
       responses:
-        '201':
+        "201":
           description: update recorded
           content:
             application/json:
@@ -533,47 +982,72 @@ paths:
                     properties:
                       update:
                         "$ref": "#/components/schemas/FieldUpdate"
-        '403':
+        "401":
+          description: not authenticated
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/Error"
+        "403":
           description: forbidden - not assigned agent
           content:
             application/json:
               schema:
                 "$ref": "#/components/schemas/Error"
+        "404":
+          description: field not found
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/Error"
+        "422":
+          description: invalid parameters
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/Error"
+        "429":
+          description: rate limited
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/Error"
       requestBody:
+        required: true
         content:
           application/json:
             schema:
-              type: object
-              properties:
-                stage:
-                  type: string
-                  enum:
-                  - planted
-                  - growing
-                  - ready
-                  - harvested
-                  description: New stage for the field
-                notes:
-                  type: string
-                  description: Observations or notes about the field
-                  example: Crops are showing good growth after recent rain
-              required:
-              - stage
+              "$ref": "#/components/schemas/FieldObservationRequest"
   "/api/fields/{id}/updates":
     parameters:
-    - name: id
-      in: path
-      required: true
-      schema:
-        type: integer
+      - name: id
+        in: path
+        required: true
+        description: Field ID
+        schema:
+          type: integer
     get:
       summary: Get field update history
+      description: Returns paginated update history for a field
       tags:
-      - Fields
+        - Fields
       security:
-      - bearer_auth: []
+        - bearer_auth: []
+      parameters:
+        - name: page
+          in: query
+          required: false
+          schema:
+            type: integer
+            default: 1
+        - name: per_page
+          in: query
+          required: false
+          schema:
+            type: integer
+            default: 20
       responses:
-        '200':
+        "200":
           description: update history
           content:
             application/json:
@@ -590,5 +1064,136 @@ paths:
                         type: array
                         items:
                           "$ref": "#/components/schemas/FieldUpdate"
+                      pagination:
+                        "$ref": "#/components/schemas/Pagination"
+        "401":
+          description: not authenticated
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/Error"
+        "403":
+          description: forbidden - not authorized to view this field
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/Error"
+        "404":
+          description: field not found
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/Error"
+  "/api/users/agents":
+    get:
+      summary: List all agents
+      description: Admin only. Returns all field agents with their workload stats.
+      tags:
+        - Fields
+      security:
+        - bearer_auth: []
+      responses:
+        "200":
+          description: agents list
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    example: true
+                  data:
+                    type: object
+                    properties:
+                      agents:
+                        type: array
+                        items:
+                          "$ref": "#/components/schemas/Agent"
+        "401":
+          description: not authenticated
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/Error"
+        "403":
+          description: forbidden - admin only
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/Error"
+  "/api/users/{id}":
+    parameters:
+      - name: id
+        in: path
+        required: true
+        description: User ID
+        schema:
+          type: integer
+    get:
+      summary: Get user details
+      description: Admin can see any user, agents can only see themselves
+      tags:
+        - Fields
+      security:
+        - bearer_auth: []
+      responses:
+        "200":
+          description: user details
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    example: true
+                  data:
+                    type: object
+                    properties:
+                      user:
+                        type: object
+                        properties:
+                          id:
+                            type: integer
+                          name:
+                            type: string
+                          email:
+                            type: string
+                          role:
+                            type: string
+                          assigned_fields:
+                            type: array
+                            items:
+                              type: object
+                              properties:
+                                id:
+                                  type: integer
+                                name:
+                                  type: string
+                                crop_type:
+                                  type: string
+                                current_stage:
+                                  type: string
+                                computed_status:
+                                  type: string
+        "401":
+          description: not authenticated
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/Error"
+        "403":
+          description: forbidden
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/Error"
+        "404":
+          description: user not found
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/Error"
 security:
-- bearer_auth: []
+  - bearer_auth: []

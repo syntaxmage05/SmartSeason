@@ -11,7 +11,7 @@ class Rack::Attack
   ### Throttle Spammy Clients ###
 
   # General rate limit - 300 requests per 5 minutes per IP
-  throttle("req/ip", limit: 300, period: 5.minutes) do |req|
+  throttle("req/ip", limit: 3, period: 5.minutes) do |req|
     req.ip unless req.path.start_with?("/assets")
   end
 
@@ -30,7 +30,7 @@ class Rack::Attack
   end
 
   # Limit field creation per admin
-  throttle("field_creation/ip", limit: 10, period: 1.minute) do |req|
+  throttle("field_creation/ip", limit: 3, period: 1.minute) do |req|
     if req.path == "/api/fields" && req.post?
       req.ip
     end
