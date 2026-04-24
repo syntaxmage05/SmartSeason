@@ -1,64 +1,152 @@
 # frozen_string_literal: true
 
 class Api::DashboardController < ApplicationController
+  # GET /api/dashboard
   def summary
     if current_user.role_admin?
-      render_admin_dashboard
+      render_success(admin_dashboard_data)
     else
-      render_agent_dashboard
+      render_success(agent_dashboard_data)
     end
+  end
+
+  # GET /api/dashboard/statistics
+  def statistics
+    if current_user.role_admin?
+      render_success(admin_statistics)
+    else
+      render_success(agent_statistics)
+    end
+  end
+
+  # GET /api/dashboard/recent_activity
+  def recent_activity
+    updates = if current_user.role_admin?
+      FieldUpdate.includes(:field, :user)
+        .order(created_at: :desc)
+        .limit(10)
+    else
+      FieldUpdate.includes(:field, :user)
+        .where(field_id: current_user.assigned_fields.pluck(:id))
+        .order(created_at: :desc)
+        .limit(10)
+    end
+
+    render_success(
+      {
+        activities: updates.map do |update|
+          {
+            id: update.id,
+            field_name: update.field.name,
+            agent_name: update.user.name,
+            stage: update.stage,
+            notes: update.notes&.truncate(100),
+            created_at: update.created_at,
+            time_ago: ActionController::Base.helpers.time_ago_in_words(update.created_at)
+          }
+        end
+      })
   end
 
   private
 
-    def render_admin_dashboard
-      all_fields = Field.all
-
-      dashboard_data = {
-        total_fields: all_fields.count,
-        active_fields: all_fields.where.not(current_stage: :harvested).count,
-        completed_fields: all_fields.stage_harvested.count,
-        at_risk_fields: all_fields.select { |f| f.computed_status == "at_risk" }.count,
-        fields_by_stage: {
-          planted: all_fields.stage_planted.count,
-          growing: all_fields.stage_growing.count,
-          ready: all_fields.stage_ready.count,
-          harvested: all_fields.stage_harvested.count
+    def admin_dashboard_data
+      fields = Field.all
+      {
+        summary: {
+          total_fields: fields.count,
+          active_fields: fields.active.count,
+          completed_fields: fields.completed.count,
+          at_risk_fields: fields.select { |f| f.computed_status == "at_risk" }.count
         },
-        fields_by_crop: all_fields.group(:crop_type).count,
-        recent_updates: FieldUpdate.includes(:field, :user)
-          .order(created_at: :desc)
-          .limit(5)
-          .map { |u| FieldUpdateSerializer.new(u).serializable_hash }
+        by_stage: {
+          planted: fields.where(current_stage: :planted).count,
+          growing: fields.where(current_stage: :growing).count,
+          ready: fields.where(current_stage: :ready).count,
+          harvested: fields.where(current_stage: :harvested).count
+        },
+        by_crop: fields.group(:crop_type).count,
+        by_status: {
+          active: fields.select { |f| f.computed_status == "active" }.count,
+          at_risk: fields.select { |f| f.computed_status == "at_risk" }.count,
+          completed: fields.select { |f| f.computed_status == "completed" }.count
+        }
       }
-
-      render json: dashboard_data
     end
 
-    def render_agent_dashboard
-      assigned_fields = current_user.assigned_fields
-
-      dashboard_data = {
-        total_fields: assigned_fields.count,
-        active_fields: assigned_fields.where.not(current_stage: :harvested).count,
-        completed_fields: assigned_fields.stage_harvested.count,
-        at_risk_fields: assigned_fields.select { |f| f.computed_status == "at_risk" }.count,
-        need_attention: assigned_fields.select { |f|
-          f.computed_status == "at_risk" || f.stage_ready?
-        }.count,
-        fields_by_stage: {
-          planted: assigned_fields.stage_planted.count,
-          growing: assigned_fields.stage_growing.count,
-          ready: assigned_fields.stage_ready.count,
-          harvested: assigned_fields.stage_harvested.count
+    def agent_dashboard_data
+      fields = current_user.assigned_fields
+      {
+        summary: {
+          total_fields: fields.count,
+          active_fields: fields.active.count,
+          completed_fields: fields.completed.count,
+          at_risk_fields: fields.select { |f| f.computed_status == "at_risk" }.count,
+          needs_attention: fields.select { |f|
+            f.computed_status == "at_risk" || f.stage_ready?
+          }.count
         },
-        recent_updates: FieldUpdate.includes(:field)
-          .where(field_id: assigned_fields.pluck(:id))
-          .order(created_at: :desc)
-          .limit(5)
-          .map { |u| FieldUpdateSerializer.new(u).serializable_hash }
+        by_stage: {
+          planted: fields.where(current_stage: :planted).count,
+          growing: fields.where(current_stage: :growing).count,
+          ready: fields.where(current_stage: :ready).count,
+          harvested: fields.where(current_stage: :harvested).count
+        },
+        by_crop: fields.group(:crop_type).count,
+        by_status: {
+          active: fields.select { |f| f.computed_status == "active" }.count,
+          at_risk: fields.select { |f| f.computed_status == "at_risk" }.count,
+          completed: fields.select { |f| f.computed_status == "completed" }.count
+        }
       }
+    end
 
-      render json: dashboard_data
+    def admin_statistics
+      fields = Field.all
+      {
+        average_days_to_harvest: calculate_average_harvest_time(fields),
+        crop_distribution: fields.group(:crop_type).count,
+        agent_workload: calculate_agent_workload,
+        monthly_updates: FieldUpdate.group_by_month(:created_at).count
+      }
+    end
+
+    def agent_statistics
+      fields = current_user.assigned_fields
+      {
+        average_days_to_harvest: calculate_average_harvest_time(fields),
+        updates_this_week: current_user.field_updates
+          .where("created_at >= ?", 1.week.ago)
+          .count,
+        fields_needing_attention: fields.select { |f|
+          f.computed_status == "at_risk" || f.stage_ready?
+        }.map { |f| { id: f.id, name: f.name, status: f.computed_status, stage: f.current_stage } }
+      }
+    end
+
+    def calculate_average_harvest_time(fields)
+      harvested = fields.select(&:stage_harvested?)
+      return 0 if harvested.empty?
+
+      total_days = harvested.sum do |field|
+        update = field.field_updates.find_by(stage: :harvested)
+        next 0 unless update
+
+        (update.created_at.to_date - field.planting_date).to_i
+      end
+
+      (total_days / harvested.count).round(1)
+    end
+
+    def calculate_agent_workload
+      User.role_agent.map do |agent|
+        {
+          agent_id: agent.id,
+          agent_name: agent.name,
+          assigned_fields: agent.assigned_fields.count,
+          active_fields: agent.assigned_fields.active.count,
+          recent_updates: agent.field_updates.where("created_at >= ?", 1.week.ago).count
+        }
+      end
     end
 end
