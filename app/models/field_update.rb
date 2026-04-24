@@ -2,9 +2,6 @@
 
 # app/models/field_update.rb
 class FieldUpdate < ApplicationRecord
-  belongs_to :field
-  belongs_to :user # agent who made the update
-
   # Use enum for stage to match Field model
   enum :stage, {
     planted: 0,
@@ -12,6 +9,8 @@ class FieldUpdate < ApplicationRecord
     ready: 2,
     harvested: 3
   }
+  belongs_to :field
+  belongs_to :user # agent who made the update
 
   validates :stage, presence: true
   validates :user_id, presence: true
