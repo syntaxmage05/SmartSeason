@@ -1,6 +1,6 @@
 import { useState, useEffect } from "react";
 import { useParams, Link } from "react-router-dom";
-import { fieldService } from "../services/fieldService";
+import { fieldService } from "../api/fieldService";
 import { useAuth } from "../contexts/AuthContext";
 import toast from "react-hot-toast";
 

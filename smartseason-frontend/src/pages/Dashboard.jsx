@@ -1,5 +1,5 @@
 import { useState, useEffect } from "react";
-import { dashboardService } from "../services/dashboardService";
+import { dashboardService } from "../api/dashboardService";
 import { useAuth } from "../contexts/AuthContext";
 import { Link } from "react-router-dom";
 import toast from "react-hot-toast";

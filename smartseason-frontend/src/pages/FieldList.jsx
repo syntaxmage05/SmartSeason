@@ -1,6 +1,6 @@
 import { useState, useEffect } from "react";
 import { Link } from "react-router-dom";
-import { fieldService } from "../services/fieldService";
+import { fieldService } from "../api/fieldService";
 import toast from "react-hot-toast";
 
 export default function FieldList() {
