@@ -2,49 +2,42 @@
 
 class ApplicationController < ActionController::API
   include Pundit::Authorization
-  include ApiResponse
 
-  before_action :authenticate_user!
+  before_action :authenticate_user!, unless: :skip_auth?
 
   rescue_from Pundit::NotAuthorizedError, with: :user_not_authorized
   rescue_from ActiveRecord::RecordNotFound, with: :record_not_found
-  rescue_from ActiveRecord::RecordInvalid, with: :record_invalid
-  rescue_from ActionController::ParameterMissing, with: :parameter_missing
 
   private
+
+    def skip_auth?
+      controller_path == "api/auth" && action_name == "login"
+    end
 
     def authenticate_user!
       token = request.headers["Authorization"]&.split(" ")&.last
 
-      unless token
-        render_unauthorized("Authentication token is missing")
+      if token.blank?
+        render json: { success: false, message: "Authentication token is missing" }, status: :unauthorized
         return
       end
 
       begin
-        payload = JWT.decode(
-          token,
-          Rails.application.credentials.secret_key_base,
-          true,
-          algorithm: "HS256"
-        ).first
+        payload = JWT.decode(token, Rails.application.credentials.secret_key_base, true, algorithm: "HS256").first
 
         @current_user = User.find(payload["sub"])
 
-        # JTI check - using your existing column
         unless @current_user&.jti == payload["jti"]
-          render_unauthorized("Token has been revoked")
-          return
+          render json: { success: false, message: "Token has been revoked" }, status: :unauthorized
+          nil
         end
 
-        sign_in(@current_user, store: false)
-
       rescue JWT::ExpiredSignature
-        render_unauthorized("Token has expired")
+        render json: { success: false, message: "Token has expired" }, status: :unauthorized
       rescue JWT::DecodeError
-        render_unauthorized("Invalid token")
+        render json: { success: false, message: "Invalid token" }, status: :unauthorized
       rescue ActiveRecord::RecordNotFound
-        render_unauthorized("User not found")
+        render json: { success: false, message: "User not found" }, status: :unauthorized
       end
     end
 
@@ -52,28 +45,11 @@ class ApplicationController < ActionController::API
       @current_user
     end
 
-    def user_signed_in?
-      current_user.present?
-    end
-
-    # Error handlers
     def user_not_authorized(exception)
-      render_forbidden(exception.message || "You are not authorized to perform this action")
+      render json: { success: false, message: "Access denied" }, status: :forbidden
     end
 
     def record_not_found(exception)
-      render_not_found(exception.model || "Resource")
-    end
-
-    def record_invalid(exception)
-      render_error(
-        exception.message,
-        :unprocessable_entity,
-        exception.record&.errors&.full_messages
-      )
-    end
-
-    def parameter_missing(exception)
-      render_error("Missing parameter: #{exception.param}", :bad_request)
+      render json: { success: false, message: "Resource not found" }, status: :not_found
     end
 end

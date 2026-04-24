@@ -1,23 +1,18 @@
 # frozen_string_literal: true
 
 Rails.application.routes.draw do
+  # Swagger documentation
+  mount Rswag::Ui::Engine => "/api-docs"
+  mount Rswag::Api::Engine => "/api-docs"
+
   namespace :api do
-    # Devise with JWT - custom controllers
-    devise_for :users,
-      controllers: {
-        sessions: "api/sessions"
-      },
-      path: "auth",
-      path_names: {
-        sign_in: "login",
-        sign_out: "logout"
-      },
-      defaults: { format: :json }
+    # Auth endpoints - ONLY these, no Devise routes
+    post "auth/login", to: "auth#login"
+    delete "auth/logout", to: "auth#logout"
+    get "auth/me", to: "auth#me"
 
     # Dashboard
     get "dashboard", to: "dashboard#summary"
-    get "dashboard/statistics", to: "dashboard#statistics"
-    get "dashboard/recent_activity", to: "dashboard#recent_activity"
 
     # Fields
     resources :fields do

@@ -39,6 +39,8 @@ gem "rack-cors"
 gem "devise"
 gem "devise-jwt"
 gem "pundit"
+# Gemfile
+gem "kaminari"
 
 gem "seedbank"
 
@@ -54,11 +56,14 @@ group :development, :test do
   gem "factory_bot_rails"
   gem "faker"
   gem "rspec-rails"
+  gem "rswag"
   gem "rubocop-rails-omakase", require: false
   gem "shoulda-matchers"
   gem "simplecov", require: false
 end
 
 gem "fast_jsonapi"
-gem 'rack-attack'
-gem 'redis'
+gem "rack-attack"
+gem "redis"
+gem "rswag-api"
+gem "rswag-ui"

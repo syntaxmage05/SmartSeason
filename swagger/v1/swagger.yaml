@@ -1,0 +1,594 @@
+---
+openapi: 3.0.1
+info:
+  title: SmartSeason Field Monitoring API
+  version: v1
+  description: API for tracking crop progress across multiple fields during a growing
+    season
+  contact:
+    name: SmartSeason Team
+    email: dev@smartseason.com
+servers:
+- url: http://localhost:3000
+  description: Development server
+- url: https://{subdomain}.smartseason.com
+  description: Production server
+  variables:
+    subdomain:
+      default: api
+components:
+  securitySchemes:
+    bearer_auth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+  schemas:
+    Error:
+      type: object
+      properties:
+        success:
+          type: boolean
+          example: false
+        message:
+          type: string
+          example: Error description
+        errors:
+          type: array
+          items:
+            type: string
+          nullable: true
+          example:
+          - Field name can't be blank
+    User:
+      type: object
+      properties:
+        id:
+          type: integer
+        name:
+          type: string
+        email:
+          type: string
+          format: email
+        role:
+          type: string
+          enum:
+          - admin
+          - agent
+    Field:
+      type: object
+      properties:
+        id:
+          type: integer
+        name:
+          type: string
+          example: North Field
+        crop_type:
+          type: string
+          example: Corn
+        planting_date:
+          type: string
+          format: date
+          example: '2026-03-15'
+        current_stage:
+          type: string
+          enum:
+          - planted
+          - growing
+          - ready
+          - harvested
+          example: growing
+        computed_status:
+          type: string
+          enum:
+          - active
+          - at_risk
+          - completed
+          example: active
+        days_since_planting:
+          type: integer
+          example: 20
+        admin:
+          type: object
+          properties:
+            id:
+              type: integer
+            name:
+              type: string
+        assigned_agents_count:
+          type: integer
+        last_update_at:
+          type: string
+          format: date-time
+          nullable: true
+    FieldUpdate:
+      type: object
+      properties:
+        id:
+          type: integer
+        stage:
+          type: string
+          enum:
+          - planted
+          - growing
+          - ready
+          - harvested
+        notes:
+          type: string
+          nullable: true
+          example: Crops are growing well
+        agent:
+          type: object
+          properties:
+            id:
+              type: integer
+            name:
+              type: string
+        created_at:
+          type: string
+          format: date-time
+    Dashboard:
+      type: object
+      properties:
+        summary:
+          type: object
+          properties:
+            total_fields:
+              type: integer
+            active_fields:
+              type: integer
+            completed_fields:
+              type: integer
+            at_risk_fields:
+              type: integer
+        by_stage:
+          type: object
+          properties:
+            planted:
+              type: integer
+            growing:
+              type: integer
+            ready:
+              type: integer
+            harvested:
+              type: integer
+        by_crop:
+          type: object
+          additionalProperties:
+            type: integer
+        by_status:
+          type: object
+          properties:
+            active:
+              type: integer
+            at_risk:
+              type: integer
+            completed:
+              type: integer
+paths:
+  "/api/auth/login":
+    post:
+      summary: Authenticate user
+      tags:
+      - Authentication
+      parameters: []
+      responses:
+        '200':
+          description: login successful
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    example: true
+                  message:
+                    type: string
+                  data:
+                    type: object
+                    properties:
+                      token:
+                        type: string
+                      user:
+                        "$ref": "#/components/schemas/User"
+        '401':
+          description: invalid credentials
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    example: false
+                  message:
+                    type: string
+        '429':
+          description: rate limited
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/Error"
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                user:
+                  type: object
+                  properties:
+                    email:
+                      type: string
+                      format: email
+                      example: admin@smartseason.com
+                    password:
+                      type: string
+                      format: password
+                      example: password123
+                  required:
+                  - email
+                  - password
+  "/api/auth/logout":
+    delete:
+      summary: Logout user
+      tags:
+      - Authentication
+      security:
+      - bearer_auth: []
+      responses:
+        '200':
+          description: logout successful
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    example: true
+                  message:
+                    type: string
+        '401':
+          description: not authenticated
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/Error"
+  "/api/fields":
+    get:
+      summary: List fields
+      tags:
+      - Fields
+      security:
+      - bearer_auth: []
+      parameters:
+      - name: crop_type
+        in: query
+        required: false
+        description: Filter by crop type
+        schema:
+          type: string
+      - name: stage
+        in: query
+        type: string
+        required: false
+        schema:
+          enum:
+          - planted
+          - growing
+          - ready
+          - harvested
+        description: Filter by stage
+      - name: status
+        in: query
+        type: string
+        required: false
+        schema:
+          enum:
+          - active
+          - at_risk
+          - completed
+        description: Filter by computed status
+      - name: page
+        in: query
+        required: false
+        description: Page number
+        schema:
+          type: integer
+      - name: per_page
+        in: query
+        required: false
+        description: Items per page
+        schema:
+          type: integer
+      responses:
+        '200':
+          description: fields list
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    example: true
+                  data:
+                    type: object
+                    properties:
+                      fields:
+                        type: array
+                        items:
+                          "$ref": "#/components/schemas/Field"
+                      pagination:
+                        type: object
+                        properties:
+                          current_page:
+                            type: integer
+                          total_pages:
+                            type: integer
+                          total_count:
+                            type: integer
+                          per_page:
+                            type: integer
+        '401':
+          description: unauthorized
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/Error"
+    post:
+      summary: Create field
+      tags:
+      - Fields
+      security:
+      - bearer_auth: []
+      parameters: []
+      responses:
+        '201':
+          description: field created
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    example: true
+                  message:
+                    type: string
+                  data:
+                    type: object
+                    properties:
+                      field:
+                        "$ref": "#/components/schemas/Field"
+        '422':
+          description: invalid parameters
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/Error"
+        '403':
+          description: forbidden - not admin
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/Error"
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                name:
+                  type: string
+                  example: New Corn Field
+                crop_type:
+                  type: string
+                  example: Corn
+                planting_date:
+                  type: string
+                  format: date
+                  example: '2026-04-24'
+                current_stage:
+                  type: string
+                  enum:
+                  - planted
+                  - growing
+                  - ready
+                  - harvested
+                  default: planted
+              required:
+              - name
+              - crop_type
+              - planting_date
+  "/api/fields/{id}":
+    parameters:
+    - name: id
+      in: path
+      required: true
+      schema:
+        type: integer
+    get:
+      summary: Get field details
+      tags:
+      - Fields
+      security:
+      - bearer_auth: []
+      responses:
+        '200':
+          description: field details
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    example: true
+                  data:
+                    type: object
+                    properties:
+                      field:
+                        "$ref": "#/components/schemas/Field"
+        '404':
+          description: field not found
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/Error"
+    put:
+      summary: Update field
+      tags:
+      - Fields
+      security:
+      - bearer_auth: []
+      parameters: []
+      responses:
+        '200':
+          description: field updated
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    example: true
+                  message:
+                    type: string
+                  data:
+                    type: object
+                    properties:
+                      field:
+                        "$ref": "#/components/schemas/Field"
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                name:
+                  type: string
+                crop_type:
+                  type: string
+                planting_date:
+                  type: string
+                  format: date
+                current_stage:
+                  type: string
+                  enum:
+                  - planted
+                  - growing
+                  - ready
+                  - harvested
+    delete:
+      summary: Delete field
+      tags:
+      - Fields
+      security:
+      - bearer_auth: []
+      responses:
+        '200':
+          description: field deleted
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    example: true
+                  message:
+                    type: string
+  "/api/fields/{id}/add_update":
+    parameters:
+    - name: id
+      in: path
+      required: true
+      schema:
+        type: integer
+    post:
+      summary: Add field update
+      tags:
+      - Fields
+      security:
+      - bearer_auth: []
+      parameters: []
+      responses:
+        '201':
+          description: update recorded
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    example: true
+                  message:
+                    type: string
+                  data:
+                    type: object
+                    properties:
+                      update:
+                        "$ref": "#/components/schemas/FieldUpdate"
+        '403':
+          description: forbidden - not assigned agent
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/Error"
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                stage:
+                  type: string
+                  enum:
+                  - planted
+                  - growing
+                  - ready
+                  - harvested
+                  description: New stage for the field
+                notes:
+                  type: string
+                  description: Observations or notes about the field
+                  example: Crops are showing good growth after recent rain
+              required:
+              - stage
+  "/api/fields/{id}/updates":
+    parameters:
+    - name: id
+      in: path
+      required: true
+      schema:
+        type: integer
+    get:
+      summary: Get field update history
+      tags:
+      - Fields
+      security:
+      - bearer_auth: []
+      responses:
+        '200':
+          description: update history
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    example: true
+                  data:
+                    type: object
+                    properties:
+                      updates:
+                        type: array
+                        items:
+                          "$ref": "#/components/schemas/FieldUpdate"
+security:
+- bearer_auth: []
