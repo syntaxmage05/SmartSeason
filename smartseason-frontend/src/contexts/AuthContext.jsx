@@ -1,61 +1,63 @@
-import { createContext, useContext, useState, useEffect } from "react";
-import { authService } from "../api/authService";
+import { createContext, useState, useEffect, useCallback } from "react";
+import { authAPI } from "../api/auth";
 
-const AuthContext = createContext(null);
+export const AuthContext = createContext(null);
 
 export function AuthProvider({ children }) {
-  const [user, setUser] = useState(null);
-  const [loading, setLoading] = useState(true);
+  const [user, setUser] = useState(() => {
+    const saved = localStorage.getItem("auth_user");
+    return saved ? JSON.parse(saved) : null;
+  });
+  const [isLoading, setIsLoading] = useState(true);
 
   useEffect(() => {
-    const token = localStorage.getItem("token");
-    const savedUser = localStorage.getItem("user");
-
-    if (token && savedUser) {
-      setUser(JSON.parse(savedUser));
+    const token = localStorage.getItem("auth_token");
+    if (token && !user) {
+      authAPI
+        .me()
+        .then((res) => {
+          setUser(res.data.user);
+          localStorage.setItem("auth_user", JSON.stringify(res.data.user));
+        })
+        .catch(() => {
+          localStorage.removeItem("auth_token");
+          localStorage.removeItem("auth_user");
+        })
+        .finally(() => setIsLoading(false));
+    } else {
+      setIsLoading(false);
     }
-    setLoading(false);
   }, []);
 
-  const login = async (email, password) => {
-    const response = await authService.login(email, password);
+  const login = useCallback(async (email, password) => {
+    const response = await authAPI.login({ email, password });
     const { token, user } = response.data;
 
-    localStorage.setItem("token", token);
-    localStorage.setItem("user", JSON.stringify(user));
+    localStorage.setItem("auth_token", token);
+    localStorage.setItem("auth_user", JSON.stringify(user));
     setUser(user);
 
     return user;
-  };
+  }, []);
 
-  const logout = async () => {
+  const logout = useCallback(async () => {
     try {
-      await authService.logout();
-    } catch (error) {
-      console.error("Logout error:", error);
+      await authAPI.logout();
     } finally {
-      localStorage.removeItem("token");
-      localStorage.removeItem("user");
+      localStorage.removeItem("auth_token");
+      localStorage.removeItem("auth_user");
       setUser(null);
     }
-  };
+  }, []);
 
   const isAdmin = user?.role === "admin";
   const isAgent = user?.role === "agent";
 
   return (
     <AuthContext.Provider
-      value={{ user, login, logout, isAdmin, isAgent, loading }}
+      value={{ user, login, logout, isAdmin, isAgent, isLoading }}
     >
       {children}
     </AuthContext.Provider>
   );
-}
-
-export function useAuth() {
-  const context = useContext(AuthContext);
-  if (!context) {
-    throw new Error("useAuth must be used within an AuthProvider");
-  }
-  return context;
 }
