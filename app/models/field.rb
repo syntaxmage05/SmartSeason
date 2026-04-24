@@ -3,6 +3,7 @@
 class Field < ApplicationRecord
   scope :active, -> { where.not(current_stage: :harvested) }
   scope :completed, -> { where(current_stage: :harvested) }
+
   enum :current_stage, {
     planted: 0,
     growing: 1,
