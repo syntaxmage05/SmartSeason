@@ -5,19 +5,15 @@ This README would normally document whatever steps are necessary to get the
 application up and running.
 SmartSeason is a full-stack crop operations platform for coordinating field work, tracking crop lifecycle progress, and giving admins/agents role-based visibility into agricultural operations.
 
-Things you may want to cover:
 - **Backend:** Rails 8 API (JWT auth, PostgreSQL, Pundit policies, Rswag docs)
 - **Frontend:** React + Vite + Tailwind CSS
 - **Core domain:** fields, assignments, updates, and dashboard analytics
 
-* Ruby version
----
+* Ruby version(3.34)
 
-* System dependencies
 ## Table of Contents
 
 * Configuration
-- [Architecture](#architecture)
 - [Core Features](#core-features)
 - [Tech Stack](#tech-stack)
 - [Getting Started](#getting-started)
@@ -33,27 +29,11 @@ Things you may want to cover:
 - [Testing](#testing)
 - [API Documentation (Swagger)](#api-documentation-swagger)
 - [Project Structure](#project-structure)
-- [Deployment Notes](#deployment-notes)
 
 * Database creation
 ---
 
 * Database initialization
-## Architecture
-
-* How to run the test suite
-SmartSeason is organized as a **decoupled monorepo-style project**:
-
-* Services (job queues, cache servers, search engines, etc.)
-- Rails API at repository root (`/`)
-- React frontend in `smartseason-frontend/`
-
-* Deployment instructions
-The frontend communicates with the backend over HTTP APIs (`/api/*`) using JWT-based authentication.
-
-* ...
----
-
 ## Core Features
 
 - Role-based access (**Admin** and **Agent**)
@@ -86,7 +66,6 @@ The frontend communicates with the backend over HTTP APIs (`/api/*`) using JWT-b
 - Vite 8
 - Tailwind CSS 4
 - React Router
-- Axios
 
 ---
 
@@ -99,13 +78,13 @@ Make sure the following are installed:
 - Ruby (matching `.ruby-version`)
 - Bundler
 - PostgreSQL
-- Node.js (LTS recommended)
+- Node.js 
 - npm
 
 ### 1) Clone and install backend dependencies
 
 ```bash
-git clone <your-repo-url>
+git clone https://github.com/syntaxmage05/SmartSeason
 cd SmartSeason
 bundle install
 ```
@@ -139,7 +118,7 @@ npm install
 npm run dev
 ```
 
-Frontend runs on: `http://localhost:5173` (default Vite port)
+Frontend runs on: `http://localhost:5173` 
 
 ---
 
@@ -148,20 +127,8 @@ Frontend runs on: `http://localhost:5173` (default Vite port)
 ### Frontend (`smartseason-frontend/.env`)
 
 ```env
-VITE_API_URL=http://localhost:3000/api
+VITE_API_URL=http://localhost:3000/api/v1
 ```
-
-If not provided, the frontend defaults to `http://localhost:3000/api`.
-
-### Backend
-
-Rails credentials are used for secret management (including JWT signing via `secret_key_base`).
-
-For production database credentials, configure:
-
-- `SMARTSEASON_DATABASE_PASSWORD`
-
----
 
 ## API Overview
 
@@ -252,17 +219,6 @@ SmartSeason/
 │  └─ package.json
 └─ README.md
 ```
-
----
-
-## Deployment Notes
-
-- The project includes Docker/Kamal configuration (`Dockerfile`, `config/deploy.yml`).
-- For production hardening, review and tighten:
-  - CORS policy (avoid wildcard origins)
-  - JWT secret management
-  - Rate limiting thresholds
-  - Logging/monitoring and error reporting
 
 ---
 
