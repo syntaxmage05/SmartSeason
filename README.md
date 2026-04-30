@@ -30,10 +30,6 @@ SmartSeason is a full-stack crop operations platform for coordinating field work
 - [API Documentation (Swagger)](#api-documentation-swagger)
 - [Project Structure](#project-structure)
 
-* Database creation
----
-
-* Database initialization
 ## Core Features
 
 - Role-based access (**Admin** and **Agent**)
