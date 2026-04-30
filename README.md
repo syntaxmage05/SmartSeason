@@ -123,7 +123,7 @@ Frontend runs on: `http://localhost:5173`
 ### Frontend (`smartseason-frontend/.env`)
 
 ```env
-VITE_API_URL=http://localhost:3000/api/v1
+VITE_API_URL=http://localhost:3000/api
 ```
 
 ## API Overview
